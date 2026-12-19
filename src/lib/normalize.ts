@@ -1,4 +1,4 @@
-import { ACCESSORIES, ACTIONS, CAMERA_MOVES, DIAGRAMS, EMOTIONS, THEMES, TRANSITIONS, type BeatNumber, type Character, type Project, type Scene } from "./types";
+import { DEFAULT_AUDIO, ACCESSORIES, ACTIONS, CAMERA_MOVES, DIAGRAMS, EMOTIONS, THEMES, TRANSITIONS, type BeatNumber, type Character, type Project, type Scene } from "./types";
 import { uid, HERO_COLOR, RIVAL_COLOR } from "./factory";
 import { estimateSeconds } from "./timing";
 
@@ -65,6 +65,7 @@ export function normalizeProject(raw: unknown, fallback: Partial<Project> = {}):
     theme: pick(THEMES, r.theme, fallback.theme ?? "whiteboard"),
     fps: 30,
     captions: typeof r.captions === "boolean" ? r.captions : true,
+    audio: normalizeAudio(r.audio),
     scenes: scenesRaw.slice(0, 40).map((sc, i) => normalizeScene(sc, i, scenesRaw.length, wpm)),
     metadata: {
       title: str(meta.title) || str(r.title) || fallback.title || "Untitled Short",
@@ -83,4 +84,14 @@ export function extractJson(text: string): unknown {
   const end = body.lastIndexOf("}");
   if (start === -1 || end === -1) throw new Error("No JSON object in model reply");
   return JSON.parse(body.slice(start, end + 1));
+}
+
+export function normalizeAudio(raw: unknown) {
+  const a = (raw ?? {}) as AnyRec;
+  return {
+    sfx: typeof a.sfx === "boolean" ? a.sfx : DEFAULT_AUDIO.sfx,
+    sfxVolume: num(a.sfxVolume, DEFAULT_AUDIO.sfxVolume, 0, 1),
+    music: typeof a.music === "boolean" ? a.music : DEFAULT_AUDIO.music,
+    musicVolume: num(a.musicVolume, DEFAULT_AUDIO.musicVolume, 0, 1),
+  };
 }

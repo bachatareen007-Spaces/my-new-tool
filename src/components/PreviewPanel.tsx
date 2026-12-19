@@ -167,6 +167,7 @@ export function PreviewPanel({ project, setProject, playerRef, settings, onScene
           doubleClickToFullscreen
           spaceKeyToPlayOrPause
           acknowledgeRemotionLicense
+          initialFrame={Math.min(20, duration - 1)}
         />
       </div>
 

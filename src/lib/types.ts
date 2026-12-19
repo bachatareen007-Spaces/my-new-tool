@@ -107,7 +107,24 @@ export interface StyleProfile {
   questionRate: number;
   totalSeconds: number;
   notes: string[];
+  /** Visual cues spotted in the reference (numbers, comparisons, reveals…). */
+  visualCues?: string[];
+  /** Typical opening move of the hook, e.g. "question", "number", "you-statement". */
+  hookStyle?: string;
 }
+
+export interface AudioMix {
+  /** Procedural sound effects (whoosh, pop, tick, boom, snap). */
+  sfx: boolean;
+  /** 0..1 */
+  sfxVolume: number;
+  /** Procedural background music bed. */
+  music: boolean;
+  /** 0..1 */
+  musicVolume: number;
+}
+
+export const DEFAULT_AUDIO: AudioMix = { sfx: true, sfxVolume: 0.7, music: true, musicVolume: 0.35 };
 
 export interface Project {
   id: string;
@@ -120,6 +137,7 @@ export interface Project {
   metadata: ShortsMetadata;
   /** Show captions (word-by-word). */
   captions: boolean;
+  audio: AudioMix;
   styleProfile?: StyleProfile;
 }
 

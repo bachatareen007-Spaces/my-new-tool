@@ -1,6 +1,6 @@
 // Zero-API script generator: turns a topic / reasoning text into a full
 // 5-beat stick-figure storyboard with template narration. No keys needed.
-import type { BeatNumber, DiagramType, Project, ShortsMetadata, StyleProfile, ThemeName, VideoFormat } from "./types";
+import { DEFAULT_AUDIO, type BeatNumber, type DiagramType, type Project, type ShortsMetadata, type StyleProfile, type ThemeName, type VideoFormat } from "./types";
 import { makeCharacter as c, makeScene as s, uid } from "./factory";
 
 interface Parsed {
@@ -248,6 +248,7 @@ export function fallbackProject({ topic, format, theme, style }: FallbackOptions
     theme,
     fps: 30,
     captions: true,
+    audio: { ...DEFAULT_AUDIO },
     scenes,
     metadata: buildMetadata(title, topic, subject, obvious),
     styleProfile: style,

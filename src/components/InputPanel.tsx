@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Link2, Wand2, SquarePlay } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, Link2, ScanText, Wand2, SquarePlay } from "lucide-react";
 import type { Project, StyleProfile, ThemeName, VideoFormat } from "@/lib/types";
 import { THEME_MAP } from "@/lib/themes";
-import { STYLE_PRESETS } from "@/lib/presets";
+import { STYLE_PRESETS, type StylePreset } from "@/lib/presets";
+import type { StyleBlueprint } from "@/lib/style";
 import { clientKeys, type Settings } from "@/lib/client/settings";
 
 const EXAMPLES = [
@@ -26,41 +27,51 @@ interface Props {
 }
 
 interface Analysis {
-  profile: StyleProfile;
-  beats: { beat: number; from: number; to: number; text: string }[];
+  blueprint: StyleBlueprint;
   method: string;
   segmentCount: number;
 }
 
 export function InputPanel({ project, style, settings, onStyle, onFormat, onTheme, onGenerated, onError }: Props) {
   const [url, setUrl] = useState("");
-  const [presetId, setPresetId] = useState(STYLE_PRESETS[0].id);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [presetId, setPresetId] = useState<string | null>(style ? null : STYLE_PRESETS[0].id);
   const [topic, setTopic] = useState(project.topic);
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
-  const [busy, setBusy] = useState<"analyze" | "generate" | null>(null);
+  const [busy, setBusy] = useState<"analyze" | "paste" | "generate" | null>(null);
   const [zeroApi, setZeroApi] = useState(false);
 
-  async function analyze() {
-    if (!url.trim()) return;
-    setBusy("analyze");
+  async function analyze(kind: "analyze" | "paste") {
+    const payload = kind === "analyze" ? { url } : { text: pasted };
+    setBusy(kind);
     try {
-      const res = await fetch("/api/transcript", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url }) });
+      const res = await fetch("/api/transcript", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Transcript failed");
+      if (!res.ok) throw new Error(data.error || "Analysis failed");
       setAnalysis(data);
-      onStyle(data.profile);
+      setPresetId(null);
+      onStyle(data.blueprint);
     } catch (e) {
-      onError(`${(e as Error).message}. Falling back to the selected style preset.`);
-      onStyle(STYLE_PRESETS.find((p) => p.id === presetId)?.profile);
+      if (kind === "analyze") {
+        setPasteOpen(true);
+        onError(`${(e as Error).message}. Paste the video's transcript or description below instead.`);
+      } else onError((e as Error).message);
     } finally {
       setBusy(null);
     }
   }
 
+  function choosePreset(p: StylePreset) {
+    setPresetId(p.id);
+    setAnalysis(null);
+    onStyle(p.profile);
+  }
+
   async function generate() {
     setBusy("generate");
     try {
-      const activeStyle = style ?? STYLE_PRESETS.find((p) => p.id === presetId)?.profile;
+      const activeStyle = style ?? STYLE_PRESETS.find((p) => p.id === presetId)?.profile ?? STYLE_PRESETS[0].profile;
       const res = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -88,46 +99,62 @@ export function InputPanel({ project, style, settings, onStyle, onFormat, onThem
             <SquarePlay size={16} className="pointer-events-none absolute left-2.5 top-2.5 text-zinc-500" />
             <input className="field pl-8" placeholder="https://youtube.com/shorts/…" value={url} onChange={(e) => setUrl(e.target.value)} />
           </div>
-          <button className="btn-ghost" onClick={analyze} disabled={!url.trim() || busy !== null} title="Fetch transcript and analyse pacing">
+          <button className="btn-ghost" onClick={() => analyze("analyze")} disabled={!url.trim() || busy !== null} title="Fetch transcript and analyse pacing">
             {busy === "analyze" ? <Loader2 size={16} className="animate-spin" /> : <Link2 size={16} />}
             Analyse
           </button>
         </div>
-        <div className="mt-2">
-          <label className="label">…or a style preset</label>
-          <select
-            className="field"
-            value={presetId}
-            onChange={(e) => {
-              setPresetId(e.target.value);
-              setAnalysis(null);
-              onStyle(STYLE_PRESETS.find((p) => p.id === e.target.value)?.profile);
-            }}
-          >
-            {STYLE_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.label}
-              </option>
-            ))}
-          </select>
-        </div>
-        {style ? (
-          <div className="mt-2 rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-zinc-300">
-            <div className="mb-1 font-semibold text-zinc-100">{style.source.startsWith("http") ? "Reference analysis" : style.source}</div>
-            <div className="grid grid-cols-3 gap-2">
-              <Stat label="WPM" value={style.wordsPerMinute} />
-              <Stat label="Words/sent." value={style.avgSentenceWords} />
-              <Stat label="Length" value={`${style.totalSeconds}s`} />
+
+        <div className="mt-2 rounded-lg border border-white/10 bg-white/[0.03]">
+          <button className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-xs font-semibold text-zinc-300 hover:text-white" onClick={() => setPasteOpen((o) => !o)} aria-expanded={pasteOpen}>
+            {pasteOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+            Or paste reference transcript / video description
+          </button>
+          {pasteOpen ? (
+            <div className="flex flex-col gap-2 px-3 pb-3">
+              <textarea
+                className="field min-h-[110px] resize-y font-mono text-[12px] leading-snug"
+                placeholder={"Paste YouTube's “Show transcript” text, a .vtt/.srt file, chapter timestamps, or just the description.\n0:00 This engineer bent a pipeline into 1,000 loops…"}
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value)}
+              />
+              <button className="btn-ghost text-xs" onClick={() => analyze("paste")} disabled={pasted.trim().length < 20 || busy !== null}>
+                {busy === "paste" ? <Loader2 size={14} className="animate-spin" /> : <ScanText size={14} />} Extract style blueprint
+              </button>
             </div>
-            {style.hookText ? <p className="mt-2 line-clamp-3 italic text-zinc-400">“{style.hookText}”</p> : null}
-            {style.notes.length ? <p className="mt-1 text-zinc-400">{style.notes.join(" · ")}</p> : null}
-            {analysis ? (
-              <p className="mt-1 text-[11px] text-zinc-500">
-                {analysis.segmentCount} caption lines via {analysis.method}
-              </p>
-            ) : null}
+          ) : null}
+        </div>
+
+        <div className="mt-3">
+          <label className="label">…or a one-click style preset</label>
+          <div className="flex flex-col gap-1.5">
+            {STYLE_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                onClick={() => choosePreset(p)}
+                className={`rounded-lg border px-3 py-2 text-left transition ${presetId === p.id ? "border-amber-400 bg-amber-400/10" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+              >
+                <div className="text-sm font-semibold text-zinc-100">{p.label}</div>
+                <div className="text-[11px] text-zinc-400">{p.blurb}</div>
+                {presetId === p.id && !topic.trim() ? (
+                  <span
+                    role="link"
+                    tabIndex={0}
+                    className="mt-1 inline-block text-[11px] text-amber-300 underline"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setTopic(p.example);
+                    }}
+                  >
+                    Use example topic
+                  </span>
+                ) : null}
+              </button>
+            ))}
           </div>
-        ) : null}
+        </div>
+
+        {style ? <BlueprintCard style={style} analysis={analysis} /> : null}
       </div>
 
       <div>
@@ -203,6 +230,53 @@ export function InputPanel({ project, style, settings, onStyle, onFormat, onThem
         </p>
       </div>
     </section>
+  );
+}
+
+function BlueprintCard({ style, analysis }: { style: StyleProfile; analysis: Analysis | null }) {
+  const beats = analysis?.blueprint.beats;
+  return (
+    <div className="mt-3 rounded-lg border border-white/10 bg-black/20 p-3 text-xs text-zinc-300">
+      <div className="mb-1 font-semibold text-zinc-100">Style blueprint · {style.source.startsWith("http") ? "YouTube reference" : style.source.replace(/^Preset: /, "")}</div>
+      <div className="grid grid-cols-3 gap-2">
+        <Stat label="WPM" value={style.wordsPerMinute} />
+        <Stat label="Words/sent." value={style.avgSentenceWords} />
+        <Stat label="Length" value={style.totalSeconds ? `${style.totalSeconds}s` : "–"} />
+      </div>
+      {style.hookStyle ? (
+        <p className="mt-2">
+          <span className="text-zinc-500">Hook:</span> {style.hookStyle}
+        </p>
+      ) : null}
+      {style.hookText ? <p className="mt-1 line-clamp-3 italic text-zinc-400">“{style.hookText}”</p> : null}
+      {style.visualCues?.length ? (
+        <div className="mt-2 flex flex-wrap gap-1">
+          {style.visualCues.map((c) => (
+            <span key={c} className="rounded-full bg-sky-500/10 px-2 py-0.5 text-[10px] text-sky-200">
+              {c}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {beats?.length && style.totalSeconds ? (
+        <div className="mt-2 flex flex-col gap-1">
+          {beats.map((b) => (
+            <div key={b.beat} className="flex gap-2 text-[11px]">
+              <span className="w-16 shrink-0 tabular-nums text-zinc-500">
+                B{b.beat} {b.from}–{b.to}s
+              </span>
+              <span className="line-clamp-1 text-zinc-400">{b.text || "—"}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {style.notes.length ? <p className="mt-2 text-zinc-400">{style.notes.join(" · ")}</p> : null}
+      {analysis ? (
+        <p className="mt-1 text-[11px] text-zinc-500">
+          {analysis.segmentCount} lines via {analysis.method}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

@@ -31,7 +31,7 @@ function buildPrompt({ topic, format, style }: GenerateInput) {
   const long = format === "landscape";
   const target = long ? "150–300 seconds (16:9 landscape)" : "60–120 seconds (9:16 vertical Short, aim for ~95 s)";
   const styleText = style
-    ? `Match this reference video's pacing: ~${Math.round(style.wordsPerMinute)} words per minute, ~${Math.round(style.avgSentenceWords)} words per sentence, question rate ${(style.questionRate * 100).toFixed(0)}%. Reference hook: "${style.hookText.slice(0, 300)}". Notes: ${style.notes.join("; ")}`
+    ? `Match this reference video's pacing: ~${Math.round(style.wordsPerMinute)} words per minute, ~${Math.round(style.avgSentenceWords)} words per sentence, question rate ${(style.questionRate * 100).toFixed(0)}%. Reference hook: "${style.hookText.slice(0, 300)}". Hook style: ${style.hookStyle ?? "n/a"}. Notes: ${style.notes.join("; ")}.${style.visualCues?.length ? ` Visual cues to echo with diagrams: ${style.visualCues.join("; ")}.` : ""}`
     : "Pacing: fast narration (~175 wpm), short punchy sentences of 6–14 words, lots of rhetorical questions in the hook.";
 
   return `You write viral animated stick-figure explainer Shorts (think "Why He Bent A Pipeline Into 1,000 Loops").

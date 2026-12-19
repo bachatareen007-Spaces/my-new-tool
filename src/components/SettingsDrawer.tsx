@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Save, X } from "lucide-react";
 import { KOKORO_VOICES, type Settings, type VoiceMode } from "@/lib/client/settings";
 
 interface Props {
@@ -13,13 +13,50 @@ interface Props {
 
 export function SettingsDrawer({ open, onClose, settings, update }: Props) {
   const [env, setEnv] = useState<{ anthropic: boolean; openai: boolean; fal: boolean } | null>(null);
-  useEffect(() => {
-    if (!open) return;
+  const [saving, setSaving] = useState(false);
+  const [saveMsg, setSaveMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const refreshEnv = () =>
     fetch("/api/status")
       .then((r) => r.json())
       .then((d) => setEnv(d.env))
       .catch(() => setEnv(null));
+  useEffect(() => {
+    if (open) refreshEnv();
   }, [open]);
+
+  const typed = {
+    ANTHROPIC_API_KEY: settings.anthropicKey.trim(),
+    OPENAI_API_KEY: settings.openaiKey.trim(),
+    FAL_KEY: settings.falKey.trim(),
+  };
+  const hasTyped = Object.values(typed).some(Boolean);
+
+  async function saveToEnv() {
+    setSaving(true);
+    setSaveMsg(null);
+    try {
+      const body = Object.fromEntries(Object.entries(typed).filter(([, v]) => v));
+      const res = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Save failed");
+      // The server now holds the keys; drop the browser copies.
+      update({ anthropicKey: "", openaiKey: "", falKey: "" });
+      setSaveMsg({ ok: true, text: `Saved ${data.saved.join(", ")} to .env.local. They stay after restarts and are git-ignored.` });
+      refreshEnv();
+    } catch (e) {
+      setSaveMsg({ ok: false, text: (e as Error).message });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function clearEnvKey(key: "ANTHROPIC_API_KEY" | "OPENAI_API_KEY" | "FAL_KEY") {
+    const res = await fetch("/api/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ [key]: "" }) });
+    if (res.ok) {
+      setSaveMsg({ ok: true, text: `Removed ${key} from .env.local.` });
+      refreshEnv();
+    }
+  }
 
   return (
     <div className={`fixed inset-0 z-40 ${open ? "" : "pointer-events-none"}`} aria-hidden={!open}>
@@ -36,13 +73,20 @@ export function SettingsDrawer({ open, onClose, settings, update }: Props) {
           </button>
         </div>
         <p className="text-xs leading-relaxed text-zinc-400">
-          Every key is optional. Keys typed here are stored in this browser&apos;s localStorage and sent only to your own local server. You can also put them in{" "}
-          <code className="text-zinc-200">.env.local</code> (see <code className="text-zinc-200">.env.example</code>), which keeps them out of the browser.
+          Every key is optional. Type a key and press <b>Save keys to .env.local</b> to keep it on this computer across restarts (the file is git-ignored). Until you save, typed keys live in this browser&apos;s localStorage and are sent only to your own local server.
         </p>
 
-        <KeyField label="ANTHROPIC_API_KEY" hint="Claude writes the script & scene JSON" value={settings.anthropicKey} onChange={(v) => update({ anthropicKey: v })} env={env?.anthropic} />
-        <KeyField label="OPENAI_API_KEY" hint="Used when no Anthropic key is set" value={settings.openaiKey} onChange={(v) => update({ openaiKey: v })} env={env?.openai} />
-        <KeyField label="FAL_KEY" hint="Kokoro / F5 voiceover and Flux backgrounds" value={settings.falKey} onChange={(v) => update({ falKey: v })} env={env?.fal} />
+        <KeyField label="ANTHROPIC_API_KEY" hint="Claude writes the script & scene JSON" value={settings.anthropicKey} onChange={(v) => update({ anthropicKey: v })} env={env?.anthropic} onClearEnv={() => clearEnvKey("ANTHROPIC_API_KEY")} />
+        <KeyField label="OPENAI_API_KEY" hint="Used when no Anthropic key is set" value={settings.openaiKey} onChange={(v) => update({ openaiKey: v })} env={env?.openai} onClearEnv={() => clearEnvKey("OPENAI_API_KEY")} />
+        <KeyField label="FAL_KEY" hint="Kokoro / F5 voiceover and Flux backgrounds" value={settings.falKey} onChange={(v) => update({ falKey: v })} env={env?.fal} onClearEnv={() => clearEnvKey("FAL_KEY")} />
+
+        <div>
+          <button className="btn-primary w-full" onClick={saveToEnv} disabled={!hasTyped || saving}>
+            {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />} Save keys to .env.local
+          </button>
+          <p className="mt-1 text-[11px] text-zinc-500">Writes only the keys you typed into the project&apos;s .env.local (git-ignored) and removes them from this browser. Works from localhost only.</p>
+          {saveMsg ? <p className={`mt-1 text-xs ${saveMsg.ok ? "text-emerald-300" : "text-red-300"}`}>{saveMsg.text}</p> : null}
+        </div>
 
         <div className="border-t border-white/10 pt-4">
           <label className="label">Voiceover engine</label>
@@ -100,13 +144,20 @@ export function SettingsDrawer({ open, onClose, settings, update }: Props) {
   );
 }
 
-function KeyField({ label, hint, value, onChange, env }: { label: string; hint: string; value: string; onChange: (v: string) => void; env?: boolean }) {
+function KeyField({ label, hint, value, onChange, env, onClearEnv }: { label: string; hint: string; value: string; onChange: (v: string) => void; env?: boolean; onClearEnv: () => void }) {
   const [show, setShow] = useState(false);
   return (
     <div>
       <div className="flex items-center">
         <label className="label">{label}</label>
-        {env ? <span className="mb-1 ml-auto rounded bg-emerald-500/15 px-1.5 text-[10px] font-semibold text-emerald-300">set in .env.local</span> : null}
+        {env ? (
+          <span className="mb-1 ml-auto flex items-center gap-1">
+            <span className="rounded bg-emerald-500/15 px-1.5 text-[10px] font-semibold text-emerald-300">saved in .env.local</span>
+            <button className="text-[10px] text-zinc-500 underline hover:text-red-300" onClick={onClearEnv}>
+              remove
+            </button>
+          </span>
+        ) : null}
       </div>
       <div className="relative">
         <input className="field pr-9 font-mono" type={show ? "text" : "password"} placeholder={env ? "Using server key" : "Not set"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" />

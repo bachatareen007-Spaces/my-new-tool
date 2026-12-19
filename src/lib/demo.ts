@@ -1,4 +1,4 @@
-import type { Project } from "./types";
+import { DEFAULT_AUDIO, type Project } from "./types";
 import { makeCharacter as c, makeScene as s } from "./factory";
 
 /** Ready-to-play sample: "Why He Bent A Pipeline Into 1,000 Loops" style story. */
@@ -15,6 +15,7 @@ export function demoProject(): Project {
     theme: "whiteboard",
     fps: 30,
     captions: true,
+    audio: { ...DEFAULT_AUDIO },
     scenes: [
       // ── Beat 1: Hook & stakes
       s({
