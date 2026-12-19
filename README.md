@@ -6,6 +6,10 @@ Built with Next.js (App Router) + TypeScript + Tailwind CSS + Remotion.
 
 ## Quick start
 
+**Windows:** double-click `start.bat`. It installs dependencies on the first run, creates `.env.local`, starts the studio and opens http://localhost:3000. On macOS or Linux, run `./start.sh`.
+
+Or by hand:
+
 ```bash
 npm install
 npm run dev          # http://localhost:3000
@@ -19,7 +23,7 @@ No API keys are needed for any of this (Zero-API Fallback Mode).
 
 ## The 3-step studio
 
-1. **Reference & topic**: paste a reference YouTube URL and click **Analyse** (transcript via `youtube-transcript`, falling back to `yt-dlp` if it is on your PATH). The studio measures words per minute, sentence length, hook text and question rate, and uses them to set the script's pacing. Or pick a built-in style preset. Then type your topic and reasoning, and choose the format (9:16 Short or 16:9 landscape) and theme (Clean Whiteboard, Warm Kraft Paper, Dark Blueprint).
+1. **Reference & topic**: paste a reference YouTube URL and click **Analyse** (transcript via `youtube-transcript`, falling back to `yt-dlp` if it is on your PATH). If YouTube blocks the fetch, open **Or paste reference transcript / video description** and paste YouTube's "Show transcript" text, a `.vtt`/`.srt` file, chapter timestamps or plain description text. The Style Blueprint Analyzer extracts words per minute, sentence length, hook style, 5-beat timing and visual cues (comparisons, numbers, heat/cold, force, failure moments) and feeds them to the script writer. Or click one of three presets: **Viral Engineering/Physics Short**, **Historical Underdog Story** or **Everyday How-Things-Work Mystery**. Then type your topic and reasoning, and choose the format (9:16 Short or 16:9 landscape) and theme (Clean Whiteboard, Warm Kraft Paper, Dark Blueprint).
 2. **5-beat storyboard**: **Generate** structures the idea into Hook & Stakes → "Obvious" Shortcut → Weird Solution & Mockery → Physics Climax → Payoff. Every scene is editable: narration, duration, headline, beat, prop or diagram and its labels, physics intensity, camera move and zoom, transition, and up to three characters (expression, pose or action, accessory, position, facing, who talks).
 3. **Preview & export**: a live `@remotion/player` preview, voiceover generation, MP4 export through `@remotion/renderer`, and an auto-generated YouTube Shorts title, description and hashtags with copy buttons.
 
@@ -33,7 +37,7 @@ Click **API keys & voice** in the header, or copy `.env.example` to `.env.local`
 | `OPENAI_API_KEY` | Used when no Anthropic key is set (`OPENAI_MODEL`, default `gpt-5-mini`) |
 | `FAL_KEY` | Voiceover through `fal-ai/kokoro` or `fal-ai/f5-tts` (voice cloning from a reference clip), and faint per-scene backgrounds through `fal-ai/flux/schnell` |
 
-Keys typed in the drawer are stored in your browser's localStorage and only sent to your own local server. Keys in `.env.local` never reach the browser.
+Type keys in the drawer and press **Save keys to .env.local**. The local `/api/settings` route writes them to `.env.local`, which is git-ignored, so they persist across restarts. It only accepts requests from localhost. Saved keys are applied immediately and are never sent back to the browser.
 
 ### Zero-API Fallback Mode
 
@@ -44,6 +48,18 @@ With no keys:
 - **Generate voiceover (local)** records real WAV files with your OS voice, so the exported MP4 has sound: Windows System.Speech, macOS `say`, or `espeak-ng` / `espeak` / `pico2wave` on Linux.
 
 Without any generated voiceover, the MP4 renders silent with captions.
+
+## Sound effects and music
+
+Everything is synthesised offline by `npm run audio:generate` (`scripts/generate-audio.mjs`, no dependencies) into `public/audio/`:
+
+- `whoosh` on scene transitions (a `pop` on hard cuts)
+- `pop` when headlines and diagrams appear
+- `tick` during tension beats (beat 4, stress meters, counters, thermometers), speeding up in intensity
+- `boom` on bursts and `snap` when pipes or walls crack
+- `music-bed`: an 8-second seamless 120 BPM loop
+
+Use the **Music** and **SFX** controls in the toolbar (0–100% volume plus mute). Both are part of the project, so the Player preview and the MP4 export sound the same. The music fades in and out and ducks under scenes that have a voiceover.
 
 ## Remotion engine
 
@@ -62,6 +78,7 @@ npm run remotion:studio   # open the composition in Remotion Studio
 npm run render:demo       # render the demo from the CLI to out/video.mp4
 npm run typecheck
 npm run build
+npm run audio:generate    # re-synthesise the SFX and music WAVs
 ```
 
 Set `REMOTION_BROWSER_EXECUTABLE=/path/to/chrome` if you want Remotion to use an existing Chrome instead of downloading one.

@@ -2,7 +2,9 @@ import React from "react";
 import { AbsoluteFill, Html5Audio, Sequence, useCurrentFrame, useVideoConfig } from "remotion";
 import type { CompositionProps } from "../lib/types";
 import { getTheme } from "../lib/themes";
-import { sceneFrames, sceneOffsets, TRANSITION_FRAMES } from "../lib/timing";
+import { sceneFrames, sceneOffsets, totalFrames, TRANSITION_FRAMES } from "../lib/timing";
+import { SoundLayer } from "./components/SoundLayer";
+import { normalizeAudio } from "../lib/normalize";
 import { SceneView } from "./Scene";
 import { SceneTransition } from "./components/SceneTransition";
 import { ensureFonts } from "./fonts";
@@ -24,7 +26,8 @@ const SceneSlot: React.FC<{ index: number; props: CompositionProps; frames: numb
 
 /** The full stick-figure explainer Short. */
 export const StickFigureShort: React.FC<CompositionProps> = (props) => {
-  const { project } = props;
+  // Older saved projects may not carry audio settings yet.
+  const project = { ...props.project, audio: normalizeAudio(props.project.audio) };
   const theme = getTheme(project.theme);
   const { starts } = sceneOffsets(project);
   const last = project.scenes.length - 1;
@@ -44,6 +47,7 @@ export const StickFigureShort: React.FC<CompositionProps> = (props) => {
           </Sequence>
         );
       })}
+      {project.scenes.length ? <SoundLayer project={project} totalFrames={totalFrames(project)} /> : null}
       {project.scenes.length === 0 ? (
         <AbsoluteFill style={{ alignItems: "center", justifyContent: "center", color: theme.ink, fontFamily: "Montserrat, sans-serif", fontSize: 60, fontWeight: 900 }}>
           Add a scene to start

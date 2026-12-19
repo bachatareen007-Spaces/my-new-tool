@@ -12,6 +12,7 @@ import { InputPanel } from "./InputPanel";
 import { Storyboard } from "./Storyboard";
 import { PreviewPanel } from "./PreviewPanel";
 import { SettingsDrawer } from "./SettingsDrawer";
+import { AudioToolbar } from "./AudioToolbar";
 
 const PROJECT_KEY = "sfs.project.v1";
 
@@ -85,7 +86,8 @@ export default function Studio() {
             <Sparkles size={12} className="mr-1 inline" />
             {mode} mode
           </span>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <AudioToolbar audio={project.audio} onChange={(patch) => setProject((p) => ({ ...p, audio: { ...p.audio, ...patch } }))} />
             <button
               className="btn-ghost"
               onClick={() => {

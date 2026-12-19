@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "remotion:studio": "remotion studio src/remotion/index.ts",
-    "render:demo": "remotion render src/remotion/index.ts StickFigureShort out/video.mp4"
+    "render:demo": "remotion render src/remotion/index.ts StickFigureShort out/video.mp4",
+    "audio:generate": "node scripts/generate-audio.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
