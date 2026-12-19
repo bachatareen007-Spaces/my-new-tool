@@ -1,0 +1,50 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Montserrat";
+  src: url("/fonts/Montserrat-900.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Permanent Marker";
+  src: url("/fonts/PermanentMarker-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Permanent Marker", ui-sans-serif, system-ui;
+  --font-heavy: "Montserrat", ui-sans-serif, system-ui;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: #0b0d12;
+  color: #e5e7eb;
+}
+
+@utility field {
+  @apply w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 outline-none focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/20;
+}
+@utility field-sm {
+  @apply rounded-md border border-white/10 bg-white/5 px-2 py-1 text-xs text-zinc-100 outline-none focus:border-amber-400/70;
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-amber-400 text-zinc-950 hover:bg-amber-300;
+}
+@utility btn-ghost {
+  @apply btn border border-white/10 bg-white/5 text-zinc-200 hover:bg-white/10;
+}
+@utility label {
+  @apply mb-1 block text-[11px] font-semibold uppercase tracking-wider text-zinc-400;
+}
+@utility panel {
+  @apply rounded-2xl border border-white/10 bg-zinc-900/60 backdrop-blur;
+}

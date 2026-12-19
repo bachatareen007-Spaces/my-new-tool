@@ -1,0 +1,198 @@
+import type { Project } from "./types";
+import { makeCharacter as c, makeScene as s } from "./factory";
+
+/** Ready-to-play sample: "Why He Bent A Pipeline Into 1,000 Loops" style story. */
+export function demoProject(): Project {
+  const hero = (o: Parameters<typeof c>[1] = {}) => c("hero", { name: "Hank", ...o });
+  const rival = (o: Parameters<typeof c>[1] = {}) => c("rival", { name: "Rex", ...o });
+
+  return {
+    id: "demo-pipeline-loops",
+    title: "Why He Bent A Pipeline Into 1,000 Loops",
+    topic:
+      "Why an engineer bent an oil pipeline into hundreds of zigzag expansion loops instead of laying it straight: steel expands with hot oil and shrinks in extreme cold, and the loops flex like springs so the welds never crack.",
+    format: "vertical",
+    theme: "whiteboard",
+    fps: 30,
+    captions: true,
+    scenes: [
+      // ── Beat 1: Hook & stakes
+      s({
+        beat: 1,
+        headline: "1,000 LOOPS?!",
+        narration: "This engineer bent a perfectly good pipeline into a thousand loops. And everyone thought he'd lost his mind.",
+        diagram: "loopedPipe",
+        labels: ["", ""],
+        camera: "punchIn",
+        transition: "zoomPunch",
+        intensity: 0.3,
+        characters: [hero({ emotion: "confident", action: "pointing", x: 0.22, facing: "right" })],
+      }),
+      s({
+        beat: 1,
+        headline: "800 MILES OF ICE",
+        narration: "The job sounded simple. Move hot oil eight hundred miles across a frozen wasteland. One crack, and millions of gallons spill into the snow.",
+        diagram: "counter",
+        labels: ["800", "MILES"],
+        camera: "slowZoomIn",
+        transition: "whipPan",
+        intensity: 0.6,
+        characters: [hero({ emotion: "shocked", action: "auto", x: 0.5, speaking: true })],
+      }),
+      // ── Beat 2: The obvious shortcut
+      s({
+        beat: 2,
+        headline: "THE OBVIOUS PLAN",
+        narration: "His rival had the obvious plan. Lay the pipe dead straight. Shortest path, least steel, lowest cost.",
+        diagram: "blueprint",
+        labels: ["STRAIGHT PIPE", "$ CHEAP"],
+        camera: "panRight",
+        transition: "paperSlide",
+        characters: [rival({ emotion: "confident", action: "pointing", x: 0.75, speaking: true, facing: "left" })],
+      }),
+      s({
+        beat: 2,
+        narration: "A straight pipe means fewer welds, faster crews, and a budget the bosses love. On paper, it was perfect.",
+        diagram: "splitScreen",
+        labels: ["STRAIGHT", "LOOPED"],
+        camera: "slowZoomOut",
+        transition: "whipPan",
+        intensity: 0.2,
+        characters: [rival({ emotion: "confident", action: "talking", x: 0.5, accessory: "clipboard", speaking: true })],
+      }),
+      s({
+        beat: 2,
+        headline: "APPROVED ✓",
+        narration: "The investors signed off in a single meeting. Straight line. Done.",
+        diagram: "checklist",
+        labels: ["Shortest route", "Lowest cost"],
+        camera: "punchIn",
+        transition: "zoomPunch",
+        characters: [
+          rival({ emotion: "cheering", action: "cheering", x: 0.3, speaking: true, facing: "right" }),
+          c("extra", { name: "Boss", emotion: "laughing", action: "auto", x: 0.72, accessory: "tie", color: "#0ea5e9" }),
+        ],
+      }),
+      // ── Beat 3: Weird solution & mockery
+      s({
+        beat: 3,
+        headline: "THE WEIRD PLAN",
+        narration: "Then Hank unrolled his blueprint. Instead of a straight line, his pipe zigzags and loops like a giant spring.",
+        diagram: "loopedPipe",
+        labels: ["EXPANSION LOOPS", ""],
+        camera: "panLeft",
+        transition: "paperSlide",
+        intensity: 0.2,
+        characters: [hero({ emotion: "confident", action: "holdingBlueprint", x: 0.5 })],
+      }),
+      s({
+        beat: 3,
+        headline: "HA HA HA",
+        narration: "The whole room burst out laughing. Why waste miles of extra steel on loops that go nowhere?",
+        diagram: "none",
+        camera: "shake",
+        transition: "whipPan",
+        characters: [
+          hero({ emotion: "angry", action: "facepalm", x: 0.24, speaking: false }),
+          rival({ emotion: "laughing", action: "laughing", x: 0.58, speaking: true }),
+          c("extra", { name: "Boss", emotion: "laughing", action: "laughing", x: 0.85, accessory: "tie", color: "#0ea5e9" }),
+        ],
+      }),
+      s({
+        beat: 3,
+        narration: "But Hank wasn't designing for a calm summer day. He was designing for the worst day this pipe would ever see.",
+        diagram: "pipeCompare",
+        labels: ["STRAIGHT", "LOOPED"],
+        intensity: 0.15,
+        camera: "slowZoomIn",
+        transition: "cut",
+        characters: [hero({ emotion: "thinking", action: "thinking", x: 0.5 })],
+      }),
+      // ── Beat 4: Science climax
+      s({
+        beat: 4,
+        headline: "HOT vs COLD",
+        narration: "Hot oil rushes in at over a hundred and forty degrees, while the air outside drops to sixty below.",
+        diagram: "thermometer",
+        labels: ["+140°F OIL", "-60°F AIR"],
+        intensity: 0.8,
+        camera: "panUp",
+        transition: "zoomPunch",
+        characters: [hero({ emotion: "shocked", action: "pointing", x: 0.2, facing: "right" })],
+      }),
+      s({
+        beat: 4,
+        headline: "STEEL GROWS",
+        narration: "Steel grows when it heats up. A straight pipe has nowhere to go, so it shoves against itself with enormous force.",
+        diagram: "pipeCompare",
+        labels: ["STRAIGHT", "LOOPED"],
+        intensity: 0.85,
+        camera: "punchIn",
+        transition: "whipPan",
+        characters: [rival({ emotion: "shocked", action: "auto", x: 0.78, speaking: false }), hero({ emotion: "confident", action: "pointing", x: 0.22 })],
+      }),
+      s({
+        beat: 4,
+        narration: "Then the cold snaps back. The steel shrinks, the welds stretch, and stress builds at every single joint.",
+        diagram: "stressMeter",
+        labels: ["WELD STRESS", "DANGER"],
+        intensity: 0.95,
+        camera: "shake",
+        transition: "cut",
+        characters: [rival({ emotion: "shocked", action: "auto", x: 0.5, speaking: false })],
+      }),
+      s({
+        beat: 4,
+        headline: "CRACK!",
+        narration: "Until something gives. Cracks. Leaks. Disaster.",
+        diagram: "burst",
+        labels: ["LEAK!", ""],
+        intensity: 1,
+        camera: "shake",
+        transition: "zoomPunch",
+        characters: [rival({ emotion: "shocked", action: "facepalm", x: 0.72, speaking: false })],
+      }),
+      // ── Beat 5: Payoff
+      s({
+        beat: 5,
+        headline: "THE LOOPS FLEX",
+        narration: "The loops simply flex. Each bend opens and closes like an accordion, soaking up the motion so the steel never fights itself.",
+        diagram: "loopedPipe",
+        labels: ["FLEX ✓", ""],
+        intensity: 0.7,
+        camera: "slowZoomOut",
+        transition: "paperSlide",
+        characters: [hero({ emotion: "confident", action: "talking", x: 0.5 })],
+      }),
+      s({
+        beat: 5,
+        headline: "STILL STANDING",
+        narration: "Decades later, the weird pipeline is still running. Sometimes the smartest path isn't the straightest one.",
+        diagram: "checklist",
+        labels: ["No cracks", "No leaks"],
+        camera: "punchIn",
+        transition: "whipPan",
+        characters: [
+          hero({ emotion: "cheering", action: "cheering", x: 0.3 }),
+          rival({ emotion: "angry", action: "facepalm", x: 0.74, speaking: false }),
+        ],
+      }),
+      s({
+        beat: 5,
+        headline: "FOLLOW FOR MORE",
+        narration: "Follow for more engineering that looks crazy, until it isn't.",
+        diagram: "titleCard",
+        labels: ["CRAZY?", "GENIUS."],
+        camera: "slowZoomIn",
+        transition: "zoomPunch",
+        characters: [hero({ emotion: "cheering", action: "cheering", x: 0.5 })],
+      }),
+    ],
+    metadata: {
+      title: "Why He Bent A Pipeline Into 1,000 Loops 🤯 #shorts",
+      description:
+        "Everyone laughed when an engineer bent an 800-mile pipeline into loops instead of laying it straight. Then physics showed up. Hot oil, sixty-below air, and steel that grows and shrinks: here is why the 'weird' design is the only one still standing.\n\nAnimated stick-figure engineering explainer.",
+      hashtags: ["#shorts", "#engineering", "#physics", "#science", "#pipeline", "#thermalexpansion", "#explained", "#stickfigure"],
+    },
+  };
+}
